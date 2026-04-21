@@ -8,8 +8,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [selectedDept, setSelectedDept] = useState('All');
   const [selectedSem, setSelectedSem] = useState('All');
-  const [searchQuery, setSearchQuery] = useState(''); // New State
-  
+  const [searchQuery, setSearchQuery] = useState(''); 
   const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
@@ -18,13 +17,14 @@ export default function Home() {
   }, [selectedDept, selectedSem]);
 
   async function checkUserRole() {
+    //supabase lib fn to chekc the browser's cookies to see if someone is logged in
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data } = await supabase
         .from('members')
         .select('role')
         .eq('id', user.id)
-        .maybeSingle();
+        .maybeSingle(); //expect 0 or 1 row back
       if (data) setUserRole(data.role.toLowerCase());
     }
   }
@@ -35,20 +35,24 @@ export default function Home() {
     
     if (selectedDept !== 'All') query = query.eq('department', selectedDept);
     if (selectedSem !== 'All') query = query.eq('semester', parseInt(selectedSem));
-    
+    //<select> treats value as str, parseInt to convert to number for DB query
     const { data } = await query;
     if (data) setBooks(data);
     setLoading(false);
   }
 
   // Filter books based on search query (Title or Author)
+  //? is optional chaining to prevent errors if title or author is null/undefined
   const filteredBooks = books.filter(book => 
     book.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     book.author?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // const isAdmin = userRole === 'admin';
+  // const isStaff = userRole === 'staff' || isAdmin;
+
   const isAdmin = userRole === 'admin';
-  const isStaff = userRole === 'staff' || isAdmin;
+const isStaff = userRole === 'staff';
 
   return (
     <main className="min-h-screen bg-slate-50">
